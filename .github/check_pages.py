@@ -49,12 +49,16 @@ for required in ["index.html", "privacy/index.html"]:
 
 for page in root.rglob("*.html"):
     links = LocalLinks()
-    links.feed(page.read_text(encoding="utf-8"))
-    links.close()
+    try:
+        links.feed(page.read_text(encoding="utf-8"))
+        links.close()
+    except ValueError as error:
+        raise SystemExit(f"{page.relative_to(root)}: {error}") from error
     if (links.open_sections or links.seen_sections != ["html", "head", "title", "body"]
             or not {"title", "body"} <= links.text_sections):
         raise SystemExit(f"{page.relative_to(root)}: incomplete HTML document")
     for path in links.paths:
+        # GitHub Pages publishes main:/ at https://its-nix.github.io/.
         target = root / path.lstrip("/") if path.startswith("/") else page.parent / path
         if path.endswith("/") or target.is_dir():
             target = target / "index.html"
