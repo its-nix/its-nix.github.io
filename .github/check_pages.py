@@ -10,10 +10,13 @@ class LocalLinks(HTMLParser):
         self.open_sections = []
         self.seen_sections = []
         self.text_sections = set()
+        self.svg_depth = 0
 
     def handle_starttag(self, tag, attrs):
+        if tag == "svg":
+            self.svg_depth += 1
         parents = {"html": None, "head": "html", "title": "head", "body": "html"}
-        if tag in parents:
+        if not self.svg_depth and tag in parents:
             parent = self.open_sections[-1] if self.open_sections else None
             if parent != parents[tag] or tag in self.seen_sections:
                 raise ValueError(f"Unexpected <{tag}>")
@@ -26,6 +29,10 @@ class LocalLinks(HTMLParser):
                     self.paths.append(unquote(url.path))
 
     def handle_endtag(self, tag):
+        if self.svg_depth:
+            if tag == "svg":
+                self.svg_depth -= 1
+            return
         if tag in {"html", "head", "title", "body"}:
             if not self.open_sections or self.open_sections.pop() != tag:
                 raise ValueError(f"Unexpected </{tag}>")
